@@ -18,7 +18,7 @@ class CloudAccountStatus(models.TextChoices):
 
 class CloudAccount(BaseModel):
     organization = models.ForeignKey(
-        "accounds.Organization",
+        "accounts.Organization",
         on_delete=models.CASCADE,
         related_name="cloud_accounts",
     )
