@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}CloudCost{% endblock %}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-gray-100 min-h-screen">
+
+<div class="flex h-screen overflow-hidden">
+  <!-- Sidebar -->
+  <aside class="w-56 bg-gray-900 text-white flex flex-col flex-shrink-0">
+    <div class="px-6 py-5 text-lg font-bold tracking-tight border-b border-gray-700">
+      ☁️ CloudCost
+    </div>
+
+    {% if user.is_authenticated and orgs %}
+    <div class="px-4 py-3 border-b border-gray-700">
+      <form method="get">
+        <select name="org" onchange="this.form.submit()"
+          class="w-full bg-gray-800 text-white text-sm rounded px-2 py-1 border border-gray-600">
+          {% for o in orgs %}
+          <option value="{{ o.slug }}" {% if o == org %}selected{% endif %}>{{ o.name }}</option>
+          {% endfor %}
+        </select>
+      </form>
+    </div>
+    {% endif %}
+
+    <nav class="flex-1 px-3 py-4 space-y-1">
+      <a href="{% url 'web:dashboard' %}"
+        class="flex items-center gap-2 px-3 py-2 rounded text-sm font-medium
+               {% if request.resolver_match.url_name == 'dashboard' %}bg-blue-600 text-white{% else %}text-gray-300 hover:bg-gray-700{% endif %}">
+        Dashboard
+      </a>
+      <a href="{% url 'web:accounts' %}"
+        class="flex items-center gap-2 px-3 py-2 rounded text-sm font-medium
+               {% if request.resolver_match.url_name == 'accounts' %}bg-blue-600 text-white{% else %}text-gray-300 hover:bg-gray-700{% endif %}">
+        Accounts
+      </a>
+    </nav>
+
+    {% if user.is_authenticated %}
+    <div class="px-4 py-4 border-t border-gray-700 text-xs text-gray-400">
+      <div class="mb-2 truncate">{{ user.email }}</div>
+      <a href="{% url 'web:logout' %}" class="text-gray-400 hover:text-white">Sign out</a>
+    </div>
+    {% endif %}
+  </aside>
+
+  <!-- Main content -->
+  <main class="flex-1 overflow-y-auto">
+    <div class="px-8 py-6">
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+</div>
+
+</body>
+</html>

@@ -34,7 +34,7 @@ class AWSCostPoller:
                 Metrics=["UnblendedCost"],
                 GroupBy=[
                     {"Type": "DIMENSION", "Key": "SERVICE"},
-                    {"Type": "DIMENSION", "Key": "Region"},
+                    {"Type": "DIMENSION", "Key": "REGION"},
                 ],
             )
 

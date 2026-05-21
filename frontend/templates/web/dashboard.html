@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard — CloudCost{% endblock %}
+
+{% block content %}
+<div class="flex items-center justify-between mb-6">
+  <div>
+    <h1 class="text-2xl font-bold text-gray-900">Dashboard</h1>
+    {% if org %}<p class="text-sm text-gray-500 mt-0.5">Last 30 days · {{ org.name }}</p>{% endif %}
+  </div>
+</div>
+
+{% if not org %}
+<div class="bg-yellow-50 border border-yellow-200 rounded-lg p-6 text-center">
+  <p class="text-yellow-800 font-medium">No organization found.</p>
+  <p class="text-yellow-600 text-sm mt-1">Ask your admin to add you to an organization.</p>
+</div>
+
+{% elif not total %}
+<div class="bg-blue-50 border border-blue-200 rounded-lg p-6 text-center">
+  <p class="text-blue-800 font-medium">No cost data yet.</p>
+  <p class="text-blue-600 text-sm mt-1">
+    Run <code class="bg-blue-100 px-1 rounded">cloudcost accounts add</code> then
+    <code class="bg-blue-100 px-1 rounded">manage.py poll_costs</code> to fetch data.
+  </p>
+</div>
+
+{% else %}
+
+<!-- Summary cards -->
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+  <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5">
+    <p class="text-xs text-gray-500 uppercase tracking-wide font-medium">Total (30 days)</p>
+    <p class="text-3xl font-bold text-gray-900 mt-1">${{ total|floatformat:2 }}</p>
+    <p class="text-xs text-gray-400 mt-1">USD</p>
+  </div>
+  <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5">
+    <p class="text-xs text-gray-500 uppercase tracking-wide font-medium">Top Service</p>
+    {% with by_service.0 as top %}
+    <p class="text-xl font-bold text-gray-900 mt-1 truncate">{{ top.service|default:"—" }}</p>
+    <p class="text-xs text-gray-400 mt-1">${{ top.total|floatformat:2|default:"" }}</p>
+    {% endwith %}
+  </div>
+  <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5">
+    <p class="text-xs text-gray-500 uppercase tracking-wide font-medium">Top Region</p>
+    {% with by_region.0 as top %}
+    <p class="text-xl font-bold text-gray-900 mt-1 truncate">{{ top.region|default:"—" }}</p>
+    <p class="text-xs text-gray-400 mt-1">${{ top.total|floatformat:2|default:"" }}</p>
+    {% endwith %}
+  </div>
+</div>
+
+<!-- Trend chart -->
+<div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5 mb-6">
+  <p class="text-sm font-semibold text-gray-700 mb-4">Daily Spend</p>
+  <canvas id="trendChart" height="80"></canvas>
+</div>
+
+<!-- Tables -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+  <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5">
+    <p class="text-sm font-semibold text-gray-700 mb-3">By Service</p>
+    <table class="w-full text-sm">
+      <thead><tr class="text-left text-xs text-gray-400 uppercase">
+        <th class="pb-2 font-medium">Service</th>
+        <th class="pb-2 font-medium text-right">USD</th>
+      </tr></thead>
+      <tbody class="divide-y divide-gray-100">
+        {% for row in by_service %}
+        <tr>
+          <td class="py-2 text-gray-700 truncate max-w-xs">{{ row.service }}</td>
+          <td class="py-2 text-right font-mono text-gray-900">${{ row.total|floatformat:2 }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5">
+    <p class="text-sm font-semibold text-gray-700 mb-3">By Region</p>
+    <table class="w-full text-sm">
+      <thead><tr class="text-left text-xs text-gray-400 uppercase">
+        <th class="pb-2 font-medium">Region</th>
+        <th class="pb-2 font-medium text-right">USD</th>
+      </tr></thead>
+      <tbody class="divide-y divide-gray-100">
+        {% for row in by_region %}
+        <tr>
+          <td class="py-2 text-gray-700">{{ row.region|default:"(global)" }}</td>
+          <td class="py-2 text-right font-mono text-gray-900">${{ row.total|floatformat:2 }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+  const ctx = document.getElementById('trendChart').getContext('2d');
+  new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: {{ daily_labels|safe }},
+      datasets: [{
+        data: {{ daily_values|safe }},
+        borderColor: '#3b82f6',
+        backgroundColor: 'rgba(59,130,246,0.08)',
+        borderWidth: 2,
+        pointRadius: 2,
+        tension: 0.3,
+        fill: true,
+      }]
+    },
+    options: {
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { display: false }, ticks: { maxTicksLimit: 10, font: { size: 11 } } },
+        y: { ticks: { callback: v => '$' + v.toFixed(0), font: { size: 11 } } }
+      }
+    }
+  });
+</script>
+{% endif %}
+{% endblock %}

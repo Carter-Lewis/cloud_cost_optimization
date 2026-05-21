@@ -35,6 +35,7 @@ LOCAL_APPS = [
     "apps.recommendations",
     "apps.jobs",
     "apps.billing",
+    "apps.web",
 ]
 
 TEMPLATES = [
@@ -99,6 +100,9 @@ USE_TZ = True
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+LOGIN_URL = "/login/"
+LOGIN_REDIRECT_URL = "/"
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
