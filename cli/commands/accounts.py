@@ -71,9 +71,6 @@ def add_account(
     org: str = typer.Option(None, "--org", "-o", help="Organization slug"),
 ) -> None:
     """Interactively add a new AWS account."""
-    import subprocess
-    import sys
-
     org = _resolve_org(org)
 
     console.print(f"\n[bold]Adding AWS account to [cyan]{org}[/cyan][/bold]\n")
@@ -83,33 +80,24 @@ def add_account(
     access_key_id = Prompt.ask("Access key ID")
     secret_access_key = Prompt.ask("Secret access key", password=True)
 
-    console.print("\n[dim]Saving credentials and running setup...[/dim]")
+    console.print("\n[dim]Saving credentials...[/dim]")
 
-    result = subprocess.run(  # noqa: S603
-        [
-            sys.executable,
-            "manage.py",
-            "setup_aws_account",
-            "--org",
-            org,
-            "--name",
-            name,
-            "--aws-account-id",
-            aws_account_id,
-            "--access-key-id",
-            access_key_id,
-            "--secret-access-key",
-            secret_access_key,
-        ],
-        capture_output=True,
-        text=True,
-    )
+    with api_client() as client:
+        response = client.post(
+            f"/api/v1/orgs/{org}/accounts/add/",
+            json={
+                "name": name,
+                "aws_account_id": aws_account_id,
+                "access_key_id": access_key_id,
+                "secret_access_key": secret_access_key,
+            },
+        )
+        _handle_error(response)
+        account = response.json()["data"]
 
-    if result.returncode != 0:
-        console.print(f"[red]Failed:[/red] {result.stderr.strip()}")
-        raise typer.Exit(1)
-
-    console.print(f"[green]✓[/green] {result.stdout.strip()}")
+    console.print(
+        f"[green]✓[/green] Account [bold]{account['name']}[/bold] added (ID: {account['id']})"
+    )  # noqa: E501
     console.print(
         "\nRun [bold]cloudcost accounts list[/bold] to confirm, "
         "then [bold]cloudcost costs poll <id>[/bold] to fetch data."

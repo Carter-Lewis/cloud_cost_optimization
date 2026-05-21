@@ -5,14 +5,30 @@ import typer
 from rich.console import Console
 from rich.prompt import Confirm
 
-from cli.auth import get_token, login
+from cli.auth import get_token, is_expired, login, refresh_access_token
 from cli.config import load_config
 
 console = Console()
 
 
+def _fresh_token() -> str | None:
+    """Return a valid access token, transparently refreshing if expired."""
+    token = get_token()
+    if not token:
+        return None
+    if is_expired(token):
+        token = refresh_access_token()
+    return token
+
+
 def _handle_error(response: httpx.Response) -> None:
     if response.status_code == 401:
+        # Token expired mid-session — try a silent refresh first
+        new_token = refresh_access_token()
+        if new_token:
+            console.print("[dim]Token refreshed — run the command again.[/dim]")
+            raise typer.Exit(0)
+        # Refresh failed; fall back to interactive login
         console.print("[yellow]Session expired.[/yellow]")
         if Confirm.ask("Log in now?"):
             _interactive_login()
@@ -35,7 +51,6 @@ def _interactive_login() -> None:
     password = Prompt.ask("Password", password=True)
     try:
         login(url, email, password)
-        console.print("[green]Logged in.[/green]")
     except Exception as exc:
         console.print(f"[red]Login failed:[/red] {exc}")
         raise typer.Exit(1) from exc
@@ -43,13 +58,13 @@ def _interactive_login() -> None:
 
 @contextmanager
 def api_client():
-    token = get_token()
+    token = _fresh_token()
     if not token:
         console.print("[yellow]Not logged in.[/yellow]")
         if Confirm.ask("Log in now?"):
             _interactive_login()
             token = get_token()
-        else:
+        if not token:
             raise typer.Exit(1)
 
     config = load_config()
