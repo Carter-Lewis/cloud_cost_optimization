@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Create account — CloudCost</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center py-12">
+
+<div class="w-full max-w-md">
+  <div class="text-center mb-8">
+    <div class="text-3xl mb-1">☁️</div>
+    <h1 class="text-2xl font-bold text-gray-900">Create your account</h1>
+    <p class="text-sm text-gray-500 mt-1">Start tracking your cloud costs</p>
+  </div>
+
+  <div class="bg-white rounded-xl shadow-sm border border-gray-200 px-8 py-8">
+    <form method="post" class="space-y-5" id="registerForm">
+      {% csrf_token %}
+
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+        <input type="email" name="email" required autofocus
+          value="{{ form.email|default:'' }}"
+          class="w-full border {% if errors.email %}border-red-400{% else %}border-gray-300{% endif %} rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+        {% if errors.email %}<p class="text-xs text-red-600 mt-1">{{ errors.email }}</p>{% endif %}
+      </div>
+
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Password</label>
+        <input type="password" name="password" required minlength="8"
+          class="w-full border {% if errors.password %}border-red-400{% else %}border-gray-300{% endif %} rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+        {% if errors.password %}<p class="text-xs text-red-600 mt-1">{{ errors.password }}</p>{% endif %}
+        {% if not errors.password %}<p class="text-xs text-gray-400 mt-1">Minimum 8 characters</p>{% endif %}
+      </div>
+
+      <div class="border-t border-gray-100 pt-5">
+        <p class="text-xs text-gray-500 uppercase tracking-wide font-medium mb-4">Organization</p>
+        <div class="space-y-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Name</label>
+            <input type="text" name="org_name" required id="orgName"
+              value="{{ form.org_name|default:'' }}"
+              class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              placeholder="Acme Inc.">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Slug</label>
+            <input type="text" name="org_slug" id="orgSlug"
+              value="{{ form.org_slug|default:'' }}"
+              class="w-full border {% if errors.org_slug %}border-red-400{% else %}border-gray-300{% endif %} rounded-lg px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"
+              placeholder="acme-inc">
+            {% if errors.org_slug %}<p class="text-xs text-red-600 mt-1">{{ errors.org_slug }}</p>{% endif %}
+            {% if not errors.org_slug %}<p class="text-xs text-gray-400 mt-1">Used in the CLI: <code>cloudcost costs summary --org acme-inc</code></p>{% endif %}
+          </div>
+        </div>
+      </div>
+
+      <button type="submit"
+        class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg px-4 py-2 text-sm transition-colors mt-2">
+        Create account
+      </button>
+    </form>
+
+    <p class="text-center text-sm text-gray-500 mt-6">
+      Already have an account? <a href="{% url 'web:login' %}" class="text-blue-600 hover:underline">Sign in</a>
+    </p>
+  </div>
+</div>
+
+<script>
+  // Auto-generate slug from org name
+  const orgName = document.getElementById('orgName');
+  const orgSlug = document.getElementById('orgSlug');
+  let slugEdited = orgSlug.value.length > 0;
+
+  orgSlug.addEventListener('input', () => { slugEdited = true; });
+  orgName.addEventListener('input', () => {
+    if (!slugEdited) {
+      orgSlug.value = orgName.value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    }
+  });
+</script>
+
+</body>
+</html>

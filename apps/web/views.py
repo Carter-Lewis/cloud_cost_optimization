@@ -7,7 +7,7 @@ from django.db.models import Sum
 from django.shortcuts import redirect, render
 from django.views import View
 
-from apps.accounts.models import Organization
+from apps.accounts.models import Membership, Organization, User
 from apps.cloud_accounts.models import CloudAccount
 from apps.cost_data.models import DailyCost
 
@@ -21,6 +21,47 @@ def _active_org(user, slug=None):
     if slug:
         return orgs.filter(slug=slug).first()
     return orgs.first()
+
+
+class RegisterView(View):
+    def get(self, request):
+        if request.user.is_authenticated:
+            return redirect("web:dashboard")
+        return render(request, "web/register.html")
+
+    def post(self, request):
+        from django.utils.text import slugify
+
+        email = request.POST.get("email", "").strip()
+        password = request.POST.get("password", "")
+        org_name = request.POST.get("org_name", "").strip()
+        org_slug = request.POST.get("org_slug", "").strip() or slugify(org_name)
+
+        errors = {}
+        if User.objects.filter(email=email).exists():
+            errors["email"] = "An account with this email already exists."
+        if Organization.objects.filter(slug=org_slug).exists():
+            errors["org_slug"] = "This organization slug is already taken."
+        if len(password) < 8:
+            errors["password"] = (
+                "Password must be at least 8 characters."  # pragma: allowlist secret
+            )
+
+        if errors:
+            return render(
+                request,
+                "web/register.html",
+                {
+                    "errors": errors,
+                    "form": {"email": email, "org_name": org_name, "org_slug": org_slug},
+                },
+            )
+
+        user = User.objects.create_user(email=email, password=password)
+        org = Organization.objects.create(name=org_name, slug=org_slug, created_by=user)
+        Membership.objects.create(user=user, organization=org, role=Membership.Role.OWNER)
+        login(request, user)
+        return redirect("web:dashboard")
 
 
 class LoginView(View):

@@ -52,7 +52,7 @@ line-length = 100
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "N", "UP", "S", "B", "A"]
-per-file-ignores = {"apps/*/tests/*" = ["S101", "S106", "S105"], "apps/*/migrations/*" = ["E501", "I001"], "cli/*" = ["S106", "S603", "T201"] }
+per-file-ignores = {"apps/*/tests/*" = ["S101", "S106", "S105"], "apps/*/migrations/*" = ["E501", "I001"], "cli/*" = ["S106", "S603", "T201"], "apps/web/views.py" = ["S105"] }
 
 [tool.mypy]
 plugins = ["mypy_django_plugin.main"]

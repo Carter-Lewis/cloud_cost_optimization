@@ -18,6 +18,59 @@ console = Console()
 
 
 @app.command()
+def register(
+    url: str = typer.Option("http://localhost:8000", "--url", "-u", help="API base URL"),
+) -> None:
+    """Create a new account and organization."""
+    import httpx
+
+    from cli.auth import save_token
+    from cli.config import load_config, save_config
+
+    console.print(Panel("Create your [bold]cloudcost[/bold] account.", border_style="blue"))
+
+    email = Prompt.ask("Email")
+    password = Prompt.ask("Password (min 8 chars)", password=True)
+    org_name = Prompt.ask("Organization name")
+    suggested = org_name.lower().replace(" ", "-")
+    org_slug = Prompt.ask("Organization slug", default=suggested)
+
+    try:
+        response = httpx.post(
+            f"{url.rstrip('/')}/api/v1/auth/register/",
+            json={"email": email, "password": password, "org_name": org_name, "org_slug": org_slug},
+            timeout=10,
+        )
+    except Exception as exc:
+        console.print(f"[red]Could not reach the API:[/red] {exc}")
+        raise typer.Exit(1) from exc
+
+    if not response.is_success:
+        errors = response.json()
+        console.print(f"[red]Registration failed:[/red] {errors}")
+        raise typer.Exit(1)
+
+    data = response.json()
+    save_token(data["access"], data["refresh"])
+    cfg = load_config()
+    cfg["url"] = url.rstrip("/")
+    cfg["org"] = data["org_slug"]
+    save_config(cfg)
+
+    console.print(
+        Panel(
+            f"[green]Account created![/green] Logged in as [bold]{email}[/bold].\n"
+            f"Organization: [cyan]{data['org_slug']}[/cyan]\n\n"
+            "Next steps:\n"
+            "  [bold]cloudcost accounts add[/bold]   — connect an AWS account\n"
+            "  [bold]cloudcost costs summary[/bold]  — view cost breakdown",
+            title="cloudcost",
+            border_style="green",
+        )
+    )
+
+
+@app.command()
 def init() -> None:
     """Interactive setup wizard — run this first."""
     from cli.auth import login as do_login
