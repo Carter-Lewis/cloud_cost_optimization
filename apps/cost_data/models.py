@@ -84,6 +84,42 @@ class MonthlySummary(BaseModel):
         ]
 
 
+class AnomalySeverity(models.TextChoices):
+    WARNING = "warning"
+    CRITICAL = "critical"
+
+
+class CostAnomaly(BaseModel):
+    cloud_account = models.ForeignKey(
+        "cloud_accounts.CloudAccount",
+        on_delete=models.CASCADE,
+        related_name="cost_anomalies",
+    )
+    date = models.DateField()
+    service = models.CharField(max_length=255)
+    region = models.CharField(max_length=100, blank=True)
+    actual_amount = models.DecimalField(max_digits=12, decimal_places=6)
+    baseline_amount = models.DecimalField(max_digits=12, decimal_places=6)
+    percent_change = models.DecimalField(max_digits=8, decimal_places=2)
+    severity = models.CharField(max_length=10, choices=AnomalySeverity.choices)
+    is_resolved = models.BooleanField(default=False)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=["cloud_account", "date"]),
+            models.Index(fields=["cloud_account", "is_resolved"]),
+        ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["cloud_account", "date", "service", "region"],
+                name="unique_cost_anomaly",
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.service} {self.date} +{self.percent_change}% [{self.severity}]"
+
+
 class BudgetAlert(BaseModel):
     organization = models.ForeignKey(
         "accounts.Organization",

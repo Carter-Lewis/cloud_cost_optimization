@@ -30,6 +30,8 @@ def poll_aws_costs(self, aws_account_id: str):
         job.finished_at = timezone.now()
         job.save(update_fields=["status", "finished_at"])
 
+        detect_cost_anomalies.delay(str(aws_account.cloud_account_id))
+
     except Exception as exc:
         job.status = JobStatus.FAILED
         job.error_message = str(exc)
@@ -37,6 +39,18 @@ def poll_aws_costs(self, aws_account_id: str):
         job.finished_at = timezone.now()
         job.save(update_fields=["status", "error_message", "finished_at"])
         raise self.retry(exc=exc, countdown=60 * (2**self.request.retries)) from exc
+
+
+@shared_task
+def detect_cost_anomalies(cloud_account_id: str):
+    from datetime import date
+
+    from apps.cloud_accounts.models import CloudAccount
+    from apps.cost_data.services.anomaly_detector import AnomalyDetector
+
+    cloud_account = CloudAccount.objects.get(id=cloud_account_id)
+    detector = AnomalyDetector()
+    detector.detect(cloud_account, date.today())
 
 
 @shared_task

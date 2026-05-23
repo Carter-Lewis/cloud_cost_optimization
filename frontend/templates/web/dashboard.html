@@ -50,6 +50,66 @@
   </div>
 </div>
 
+<!-- Anomaly banner -->
+{% if anomalies %}
+<div class="mb-6 rounded-xl border {% if critical_count %}border-red-300 bg-red-50{% else %}border-yellow-300 bg-yellow-50{% endif %} p-4">
+  <div class="flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <span class="text-lg">{% if critical_count %}🚨{% else %}⚠️{% endif %}</span>
+      <div>
+        <p class="font-semibold {% if critical_count %}text-red-800{% else %}text-yellow-800{% endif %} text-sm">
+          {{ anomalies|length }} cost anomal{{ anomalies|length|pluralize:"y,ies" }} detected
+          {% if critical_count %}&mdash; {{ critical_count }} critical{% endif %}
+        </p>
+        <p class="text-xs {% if critical_count %}text-red-600{% else %}text-yellow-600{% endif %} mt-0.5">
+          Spend spikes in the last 30 days compared to 14-day baseline
+        </p>
+      </div>
+    </div>
+    <button onclick="document.getElementById('anomalyTable').classList.toggle('hidden')"
+      class="text-xs font-medium {% if critical_count %}text-red-700 hover:text-red-900{% else %}text-yellow-700 hover:text-yellow-900{% endif %}">
+      Toggle details
+    </button>
+  </div>
+
+  <div id="anomalyTable" class="mt-4 hidden">
+    <table class="w-full text-sm">
+      <thead>
+        <tr class="text-left text-xs {% if critical_count %}text-red-500{% else %}text-yellow-600{% endif %} uppercase">
+          <th class="pb-2 font-medium">Date</th>
+          <th class="pb-2 font-medium">Service</th>
+          <th class="pb-2 font-medium">Region</th>
+          <th class="pb-2 font-medium text-right">Actual</th>
+          <th class="pb-2 font-medium text-right">Baseline</th>
+          <th class="pb-2 font-medium text-right">Change</th>
+          <th class="pb-2 font-medium">Severity</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y {% if critical_count %}divide-red-200{% else %}divide-yellow-200{% endif %}">
+        {% for a in anomalies %}
+        <tr>
+          <td class="py-1.5 text-gray-600 whitespace-nowrap">{{ a.date }}</td>
+          <td class="py-1.5 text-gray-800 font-medium truncate max-w-xs">{{ a.service }}</td>
+          <td class="py-1.5 text-gray-500">{{ a.region|default:"—" }}</td>
+          <td class="py-1.5 text-right font-mono text-gray-900">${{ a.actual_amount|floatformat:2 }}</td>
+          <td class="py-1.5 text-right font-mono text-gray-400">${{ a.baseline_amount|floatformat:2 }}</td>
+          <td class="py-1.5 text-right font-semibold {% if a.severity == 'critical' %}text-red-600{% else %}text-yellow-600{% endif %}">
+            +{{ a.percent_change|floatformat:0 }}%
+          </td>
+          <td class="py-1.5">
+            <span class="px-1.5 py-0.5 rounded text-xs font-medium
+              {% if a.severity == 'critical' %}bg-red-100 text-red-700{% else %}bg-yellow-100 text-yellow-700{% endif %}">
+              {{ a.severity }}
+            </span>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
 <!-- Trend chart -->
 <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5 mb-6">
   <p class="text-sm font-semibold text-gray-700 mb-4">Daily Spend</p>

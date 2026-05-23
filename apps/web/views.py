@@ -9,7 +9,7 @@ from django.views import View
 
 from apps.accounts.models import Membership, Organization, User
 from apps.cloud_accounts.models import CloudAccount
-from apps.cost_data.models import DailyCost
+from apps.cost_data.models import AnomalySeverity, CostAnomaly, DailyCost
 
 
 def _user_orgs(user):
@@ -109,6 +109,15 @@ class DashboardView(LoginRequiredMixin, View):
             by_region = list(qs.values("region").annotate(total=Sum("amount")).order_by("-total"))
             daily = list(qs.values("date").annotate(total=Sum("amount")).order_by("date"))
 
+            anomalies = list(
+                CostAnomaly.objects.filter(
+                    cloud_account__organization=org,
+                    date__gte=start,
+                    is_resolved=False,
+                ).order_by("-date", "-percent_change")[:20]
+            )
+            critical_count = sum(1 for a in anomalies if a.severity == AnomalySeverity.CRITICAL)
+
             context.update(
                 {
                     "total": total,
@@ -117,6 +126,8 @@ class DashboardView(LoginRequiredMixin, View):
                     "daily_labels": [str(r["date"]) for r in daily],
                     "daily_values": [float(r["total"]) for r in daily],
                     "start": start,
+                    "anomalies": anomalies,
+                    "critical_count": critical_count,
                 }
             )
 

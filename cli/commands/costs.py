@@ -90,3 +90,66 @@ def poll(
         data = response.json()
 
     console.print(f"[green]✓[/green] Poll queued. Job ID: [bold]{data['job_id']}[/bold]")
+
+
+@app.command()
+def anomalies(
+    org: str = typer.Option(None, "--org", "-o", help="Organization slug"),
+    start: str | None = typer.Option(None, "--start", "-s", help="Start date YYYY-MM-DD"),
+    end: str | None = typer.Option(None, "--end", "-e", help="End date YYYY-MM-DD"),
+    account_id: str | None = typer.Option(None, "--account-id", "-a", help="Filter by account ID"),
+    severity: str | None = typer.Option(None, "--severity", help="warning or critical"),
+    resolved: bool | None = typer.Option(None, "--resolved/--unresolved", help="Filter resolved"),
+) -> None:
+    """List detected cost anomalies for an organization."""
+    org = _resolve_org(org)
+    start = start or _default_start()
+
+    params: dict = {"start": start}
+    if end:
+        params["end"] = end
+    if account_id:
+        params["account_id"] = account_id
+    if severity:
+        params["severity"] = severity
+    if resolved is not None:
+        params["resolved"] = str(resolved).lower()
+
+    with api_client() as client:
+        response = client.get(f"/api/v1/orgs/{org}/costs/anomalies/", params=params)
+        _handle_error(response)
+        items = response.json()["data"]
+
+    if not items:
+        console.print("[dim]No anomalies detected in this period.[/dim]")
+        return
+
+    severity_style = {"critical": "bold red", "warning": "yellow"}
+
+    table = Table(
+        title=f"Cost Anomalies — {org}",
+        show_lines=True,
+        header_style="bold",
+    )
+    table.add_column("Date", style="dim", no_wrap=True)
+    table.add_column("Service")
+    table.add_column("Region", style="dim")
+    table.add_column("Actual", justify="right", style="green")
+    table.add_column("Baseline", justify="right", style="dim")
+    table.add_column("Change", justify="right")
+    table.add_column("Severity")
+
+    for item in items:
+        style = severity_style.get(item["severity"], "white")
+        pct = float(item["percent_change"])
+        table.add_row(
+            item["date"],
+            item["service"],
+            item["region"] or "—",
+            f"${item['actual_amount']}",
+            f"${item['baseline_amount']}",
+            f"[{style}]+{pct:.0f}%[/{style}]",
+            f"[{style}]{item['severity']}[/{style}]",
+        )
+
+    console.print(table)
